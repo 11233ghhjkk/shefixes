@@ -11,19 +11,19 @@ async function request(data) {
  if(!['recommend','wish'].includes(data.action))throw Error('请从公开页面操作。')
  const allowed=data.action==='wish'?['action','city','device','remove']:['action','kind','name','link','city','skills','consult','detail','type','request','website']
  const body=Object.fromEntries(allowed.map(k=>[k,data[k]]))
- const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),12500)
+ const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),25000)
  let res,result
  try{
-  res=await fetch('https://shefixes.space/api/map',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{'Content-Type':'application/json','X-SheFixes':'1'},body:JSON.stringify(body),signal:abort.signal})
+  res=await fetch('https://submit.shefixes.space/api/map',{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{'Content-Type':'application/json','X-SheFixes':'1'},body:JSON.stringify(body),signal:abort.signal})
   if(!(res.headers.get('content-type')||'').includes('application/json'))throw Error()
   result=await res.json()
-  if(res.ok&&result?.ok!==true)throw Error()
+  if(res.ok&&(res.status!==202||result?.ok!==true||result.queued!==true))throw Error()
  }catch{
-  const err=new Error(data.action==='wish'?'暂时无法确认这次操作，请稍后重试。':'暂时无法确认投稿是否送达。可先复制草稿，稍后再试。')
+  const err=new Error(data.action==='wish'?'暂时无法确认这次操作，请稍后重试。':'投稿通道暂时不可用，未能确认送达。可先复制草稿，稍后再试。')
   err.offline=true
   throw err
  }finally{clearTimeout(timer)}
- if(!res.ok)throw Error(result.error||'请求未完成，请稍后再试。')
+ if(!res.ok){const busy=res.status===429||res.status>=500;const err=new Error(busy?'投稿通道暂时休息，请保留草稿，稍后再试。':result.error||'请求未完成，请稍后再试。');err.offline=busy;throw err}
  return result
 }
 function offerDraft(form,item){
@@ -365,7 +365,7 @@ $('about').onclick=()=>{
  '<h3>这张地图想做什么？</h3><p>有人在评论区问「广州有吗？」也有女师傅希望全国的同行能被找到。我们把散落在不同城市的女工团队和独立师傅整理到一起，方便你按城市和工种认识她们。</p>'+
  '<h3>地图上的数字怎么读？</h3><p>数字代表该城市被收录的账号数。跨城市团队在各地分别计数，在名录里只算一次。服务城市不明确的账号，可以通过「城市待定」筛选查看。地图只显示城市，点位不代表住址或完整服务范围。</p>'+
  '<h3>使用前请留意</h3><p>初始资料来自小红书公开主页。头像和主页摘录保留整理时的样貌，请以原主页的最新信息为准。收录只为方便查找，不代表合作或推荐。没有核验身份、资质或当前接单状态。请自行确认上门人员、服务范围、收费和时间。本站不提供预约、派单、交易或担保。</p>'+
- '<h3>投稿与隐私</h3><p>投稿文字由整理者核对后收录。识别截图在本机完成，原图不上传。收藏留在浏览器，城市期待用本机随机编号去重。需要修改或移除资料，请在名片底部提交申请。</p>'+
+ '<h3>投稿与隐私</h3><p>投稿文字经腾讯云境外节点传给原站，整理者核对后才会收录。识别截图在本机完成，原图不上传。收藏留在浏览器，城市期待用本机随机编号去重。需要修改或移除资料，请在名片底部提交申请。</p>'+
  '<p class="foot">省级地图数据来自 <a href="https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json" rel="noreferrer noopener" target="_blank">阿里云 DataV '+icon('out')+'</a>，仅供城市分布示意。</p>');
 };
 $('close').onclick=()=>modal.close();
@@ -472,7 +472,7 @@ function form(d={},mode='submit'){
  '<form id="workForm"><input tabindex="-1" class="guard" name="website" autocomplete="off" aria-hidden="true">'+source+common+fields+link+
  '<label>'+(fix?'情况说明':'服务介绍（选填）')+'<textarea name="detail" maxlength="210" placeholder="请勿填写手机号、微信及住址">'+esc(d.detail||'')+'</textarea></label>'+
  (review?input('接单提醒（选填）','note',d.note,'例如 仅接受预约'):'')+
- '<label class="tick"><input type="checkbox" required name="confirm"><span class="tinytext">'+(review?'我已核对资料和公开范围':'我已核对文字，仅提交公开信息，同意交给整理者审核。')+'</span></label><div class="actions"><button type="submit" class="primary">'+(review?'确认并更新名录':fix?'提交申请':'提交给整理者')+'</button></div></form>',review?'manage':'start');
+ '<label class="tick"><input type="checkbox" required name="confirm"><span class="tinytext">'+(review?'我已核对资料和公开范围':'我只提交公开信息，同意经腾讯云境外节点转交原站整理者审核。')+'</span></label><div class="actions"><button type="submit" class="primary">'+(review?'确认并更新名录':fix?'提交申请':'提交给整理者')+'</button></div></form>',review?'manage':'start');
  if(!fix){highlightTags();$('workForm').elements.skills.oninput=highlightTags}
  if($('readPhoto'))$('readPhoto').onchange=readPhoto;
  $('workForm').onsubmit=async e=>{
@@ -482,7 +482,7 @@ function form(d={},mode='submit'){
    if(review)throw Error('此入口仅接收公开投稿。')
    f.querySelector('.copyDraft')?.remove();await request({...item,action:'recommend'});
    if(!f.isConnected)return;
-   display('sent','已收到，谢谢你！',fix?'整理者会核对这条申请。':'投稿已进入待确认区，核对后才会出现在地图上。',action('close','回到地图'),'');
+   display('sent','已收到，谢谢你！',fix?'整理者会核对这条申请。':'投稿已保存，待整理者审核。通过后会自动更新到地图上。',action('close','回到地图'),'');
   }catch(err){if(f.isConnected){message(err.message,true);if(err.offline)offerDraft(f,item)}}finally{b.disabled=false}
  };
 }
@@ -534,7 +534,7 @@ async function readPhoto(e){
 }
 
 function wish(area=''){
- display('wish','期待我的城市点亮','一颗心代表一份期待，每座城市只记一次。名录中的数量会定期同步。',input('城市','city',area,'输入城市名，例如 西安')+
+ display('wish','期待我的城市点亮','一颗心代表一份期待，每座城市只记一次。提交后，城市名和随机设备编号将经腾讯云境外节点传给原站。',input('城市','city',area,'输入城市名，例如 西安')+
  '<div id="voteInfo" class="tip"></div><div class="chips">'+[...new Set([...Object.keys(votes()),'西安','北京','南京','长沙','重庆','苏州','天津','青岛'])].filter(n=>!cities[n]).slice(0,14).map(n=>btn('area',esc(n)+(votes()[n]?' · '+votes()[n]:''),'tag','data-area="'+esc(n)+'"')).join('')+'</div><div id="voteActions"></div>');
  view.querySelector('[name=city]').oninput=voteInfo;voteInfo();
 }
