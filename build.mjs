@@ -53,7 +53,7 @@ const read=async()=>{
  return {profiles,wishes}
 }
 const {profiles,wishes}=await read()
-const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'public-search-1'})).digest('hex')
+const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'region-cities-13'})).digest('hex')
 let skip=false
 if(process.env.GITHUB_EVENT_NAME==='schedule'){
  try{
