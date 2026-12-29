@@ -160,6 +160,7 @@ function heart(p,large=false){
 function card(p){
  return '<article class="entry"><div class="card-head">'+avatar(p)+'<div><h3><button class="name" data-detail="'+p.id+'" title="'+esc(p.name)+'">'+esc(p.name)+'</button></h3>'+meta(p)+'</div>'+heart(p)+'</div>'+tags(p,3)+'<div class="bottom">'+(p.note||ageLabel(p)?note({note:p.note||ageLabel(p)}):'<span><b class="xhs">小红书</b>'+'<span class="guideLabel">'+esc(p.consult?'找 '+p.consult:p.guide||'查看主页')+'</span>'+'</span>')+'<span class="go">查看详情 '+icon('arrow')+'</span></div></article>';
 }
+const mapHelp=document.getElementById('mapHelp');
 function render(reset=true){
  const matches=profiles.filter(isMatch),shown=matches.filter(selected),city=$('city').value;
  const n=matches.filter(p=>p.status).length;
@@ -181,6 +182,7 @@ function render(reset=true){
  const msg=emptySaved?'还没有收藏': '没有找到匹配的账号';
  const tips=emptySaved?'点击名片上的爱心，把想再看的师傅存到这里。':'试试更换城市、工种或搜索关键词。';
  $('list').innerHTML=shown.length?shown.map(card).join('')+'<p class="end">公益信息导航 · 资料来自公开主页和投稿，未核验资质及接单状态。<br>名录同步于 '+esc(init.stamp)+'（北京时间）<br>'+(favMode?'收藏仅保存在当前浏览器。':'服务范围及预约方式请以师傅最新说明为准。')+'</p>':'<div class="empty">'+icon(emptySaved?'heart':'search')+'<h3>'+msg+'</h3><p>'+tips+'</p><button data-act="wish">期待我的城市点亮</button><br><button id="emptyReset">'+(emptySaved?'浏览全国名录':'清空筛选')+' '+icon('arrow')+'</button></div>';
+ if(mapHelp&&shown.length&&!favMode)$('list').append(mapHelp);
  if(reset)$('list').scrollTop=0;
  paint(matches);
 }

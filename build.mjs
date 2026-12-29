@@ -9,6 +9,9 @@ import {setTimeout as delay} from 'node:timers/promises'
 
 const site='https://shefixes.space'
 const url='https://11233ghhjkk.github.io/shefixes/'
+const preferred='https://www.shefixes.space/'
+// Public IndexNow ownership file. Only the canonical host serves it.
+const indexNowFile='c4b0f5ca982a45a8beb26fac95b66c9d'
 const files=['index.html','map.css','map.js','women.webp','favicon.svg','mark.svg','read.js','chinese.txt','credits.txt','shefixes-share.jpg']
 const dist=await fs.mkdtemp(path.join(process.cwd(),'_pages-'))
 const output=async k=>{if(process.env.GITHUB_OUTPUT)await fs.appendFile(process.env.GITHUB_OUTPUT,k+'\n')}
@@ -50,7 +53,7 @@ const read=async()=>{
  return {profiles,wishes}
 }
 const {profiles,wishes}=await read()
-const key=createHash('sha256').update(JSON.stringify({profiles,wishes})).digest('hex')
+const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'public-search-1'})).digest('hex')
 let skip=false
 if(process.env.GITHUB_EVENT_NAME==='schedule'){
  try{
@@ -84,7 +87,12 @@ const hash=createHash('sha256').update(script).digest('base64')
 const css=await readText('map.css')
 const webp=await fs.readFile('web/women.webp')
 const favicon=await fs.readFile('web/mark.svg')
+// The same city list is visible before and after the map becomes interactive.
+const places=[...new Set(profiles.filter(p=>!p.status).flatMap(p=>p.cities))]
+ .filter(c=>/^[\u3400-\u9fff·]{2,18}$/.test(c)).sort((a,b)=>a.localeCompare(b,'zh-CN'))
+const coverage=places.length?'<p style="margin:.4rem 0">已点亮的城市有'+places.join('、')+'。</p>':''
 const html=(await readText('index.html'))
+ .replace('   </section>\n   <noscript>',coverage+'\n   </section>\n   <noscript>')
  .replace('href="./mark.svg"','href="data:image/svg+xml;base64,'+favicon.toString('base64')+'"')
  .replace("script-src 'self' 'wasm-unsafe-eval';","script-src 'self' 'wasm-unsafe-eval' 'sha256-"+hash+"';")
  .replace('<link rel="stylesheet" href="./map.css?v=pages1">',()=>'<style>'+css+'</style>')
@@ -93,7 +101,9 @@ const html=(await readText('index.html'))
 assert(html.includes(hash)&&html.includes('const init='+safeData)&&html.includes('<style>')&&!html.includes('?v=pages1'))
 await fs.writeFile(path.join(dist,'index.html'),html)
 await fs.writeFile(path.join(dist,'sync.json'),JSON.stringify({hash:key,time:Date.now()}))
-await fs.writeFile(path.join(dist,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+url+'</loc></url></urlset>\n')
+await fs.writeFile(path.join(dist,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+preferred+'</loc></url></urlset>\n')
+assert(html.includes('rel="canonical" href="'+preferred+'"')&&html.includes(coverage))
+await fs.writeFile(path.join(dist,'robots.txt'),'User-agent: *\nAllow: /\n\nSitemap: '+preferred+'sitemap.xml\n')
+if(url===preferred)await fs.writeFile(path.join(dist,indexNowFile+'.txt'),indexNowFile)
 await output('directory='+path.basename(dist))
 console.log('Built',profiles.length,'public profiles,',images,'local images in',path.basename(dist))
-
