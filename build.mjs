@@ -7,7 +7,7 @@ import {createHash} from 'node:crypto'
 import assert from 'node:assert/strict'
 import {setTimeout as delay} from 'node:timers/promises'
 
-const site='https://shefixes.space'
+const site='https://shefixes.blue-betta-4984.chatgpt.site'
 const url='https://11233ghhjkk.github.io/shefixes/'
 const preferred='https://www.shefixes.space/'
 // Both public Pages hosts should have an independent reachable fallback.
@@ -76,7 +76,7 @@ function liteDirectory(profiles,pages){
 }
 
 const {profiles,wishes}=await read()
-const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'scope-lite-15'})).digest('hex')
+const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'origin-review-16'})).digest('hex')
 let skip=false
 if(process.env.GITHUB_EVENT_NAME==='schedule'){
  try{
@@ -128,6 +128,13 @@ assert(html.includes(hash)&&html.includes('const init='+safeData)&&html.includes
 await fs.writeFile(path.join(dist,'index.html'),html)
 await fs.mkdir(path.join(dist,'lite'))
 await fs.writeFile(path.join(dist,'lite','index.html'),liteDirectory(profiles,true))
+// A fixed destination only. No account data, query string or arbitrary return URL is forwarded.
+if(url===preferred){
+ const admin=site+'/review'
+ const page='<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';base-uri \'none\';form-action \'none\'"><meta http-equiv="refresh" content="0;url='+admin+'"><title>她在修 · 整理者后台</title></head><body style="font:1rem/1.7 system-ui,sans-serif;color:#352549;background:#fbf9ff;margin:3rem auto;max-width:32rem;padding:1rem"><h1 style="font-size:1.55rem">她在修 · 整理者后台</h1><p>正在打开原站审核后台。跳转后请使用站长账号登录。</p><a style="color:#623598" rel="noreferrer" href="'+admin+'">手动打开审核后台</a><p>查找或推荐师傅无需登录。<a href="/">回到地图</a></p></body></html>'
+ await fs.mkdir(path.join(dist,'review'))
+ await fs.writeFile(path.join(dist,'review','index.html'),page)
+}
 await fs.writeFile(path.join(dist,'sync.json'),JSON.stringify({hash:key,time:Date.now()}))
 await fs.writeFile(path.join(dist,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+preferred+'</loc></url></urlset>\n')
 assert(html.includes('rel="canonical" href="'+preferred+'"')&&html.includes(coverage))
