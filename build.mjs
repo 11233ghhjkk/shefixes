@@ -10,6 +10,8 @@ import {setTimeout as delay} from 'node:timers/promises'
 const site='https://shefixes.space'
 const url='https://11233ghhjkk.github.io/shefixes/'
 const preferred='https://www.shefixes.space/'
+// Both public Pages hosts should have an independent reachable fallback.
+const backupLite=url===preferred?new URL('/shefixes/lite/','https://11233ghhjkk.github.io').href:preferred+'lite/'
 // Public IndexNow ownership file. Only the canonical host serves it.
 const indexNowFile='c4b0f5ca982a45a8beb26fac95b66c9d'
 const files=['index.html','map.css','map.js','women.webp','favicon.svg','mark.svg','read.js','chinese.txt','credits.txt','shefixes-share.jpg']
@@ -67,14 +69,14 @@ function liteDirectory(profiles,pages){
   '<article><strong>'+esc(p.name)+'</strong><p>'+esc(p.tags.join(' · ')||'服务项目请查看主页')+'</p>'+
   (p.consult?'<p>预约请核对小红书昵称「'+esc(p.consult)+'」</p>':'')+
   '<a href="../#scope-'+encodeURIComponent(p.id)+'">本人修改业务范围</a></article>').join('')+'</section>').join('');
- const alt=pages?'https://shefixes.space/lite/':'https://www.shefixes.space/lite/';
+ const alt=pages?backupLite:'https://www.shefixes.space/lite/';
  return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,follow"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';base-uri \'none\';form-action \'none\'"><title>她在修 · 轻量名录</title>'+
  '<style>*{box-sizing:border-box}body{max-width:45rem;margin:auto;padding:1.2rem;background:#fbf9ff;color:#352549;font:1rem/1.6 system-ui,sans-serif}a{color:#6337af;text-underline-offset:.2em}h1{font-size:1.7rem;margin:1.5rem 0 .4rem}h2{display:flex;align-items:center;justify-content:space-between;font-size:1.25rem;margin:1.6rem 0 .45rem}h2 a,article a,small{font-size:.91rem;font-weight:400}nav{display:flex;gap:.45rem;flex-wrap:wrap;margin:1rem 0}nav a{border:1px solid #dfd1f6;border-radius:1.4rem;background:white;text-decoration:none;padding:.46rem .8rem}section{scroll-margin:1rem}article{padding:.9rem 1rem;margin:.5rem 0;border-radius:1rem;background:white;border:1px solid #eae3f5;overflow-wrap:anywhere}p{margin:.28rem 0;color:#564867}footer{margin:2rem 0}</style></head>'+
  '<body id="top"><a href="../">打开完整地图</a>　<a href="'+alt+'">换个入口</a><h1>她在修 · 轻量名录</h1><p>无需登录。选城市，复制昵称到小红书搜索，核对主页和服务范围。也可以用浏览器的「在页面中查找」搜工种。</p><nav aria-label="按城市查找">'+nav+'</nav><main>'+rows+'</main><footer>公益信息导航，查询和收录免费。收录不代表资质认证。多地服务账号会在不同城市出现。<p><a href="#top">回到城市列表</a></p></footer></body></html>';
 }
 
 const {profiles,wishes}=await read()
-const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'scope-lite-14'})).digest('hex')
+const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'scope-lite-15'})).digest('hex')
 let skip=false
 if(process.env.GITHUB_EVENT_NAME==='schedule'){
  try{
@@ -101,8 +103,10 @@ await fs.writeFile(path.join(dist,'directory.json'),JSON.stringify({profiles,wis
 // Make the first view a single self-contained document. A slow or failed secondary
 // request must never leave the map or the public directory blank.
 const safeData=JSON.stringify({profiles,wishes,stamp}).replace(/</g,'\\u003c')
-const readText=async name=>(await fs.readFile(path.join('web',name),'utf8')).replace(/\r\n?/g,'\n')
-const script=(await readText('map.js')).replace('const init=await request();',()=> 'const init='+safeData+';')
+const readText=async name=>(await fs.readFile(path.join('web',name),'utf8')).replace(/\r\n?/g,'\n').replaceAll('https://shefixes.space/lite/',backupLite)
+const publicScript=await readText('map.js')
+await fs.writeFile(path.join(dist,'map.js'),publicScript)
+const script=publicScript.replace('const init=await request();',()=> 'const init='+safeData+';')
 assert(!script.includes('const init=await request();')&&!/<\/script\b/i.test(script))
 const hash=createHash('sha256').update(script).digest('base64')
 const css=await readText('map.css')
@@ -119,6 +123,7 @@ const html=(await readText('index.html'))
  .replace('<link rel="stylesheet" href="./map.css?v=pages1">',()=>'<style>'+css+'</style>')
  .replace('src="./women.webp"','src="data:image/webp;base64,'+webp.toString('base64')+'"')
  .replace('<script src="./map.js?v=pages1" defer></script>',()=>'<script>'+script+'</script>')
+assert(html.includes(backupLite)&&!html.includes('https://shefixes.space/lite/'))
 assert(html.includes(hash)&&html.includes('const init='+safeData)&&html.includes('<style>')&&!html.includes('?v=pages1'))
 await fs.writeFile(path.join(dist,'index.html'),html)
 await fs.mkdir(path.join(dist,'lite'))
