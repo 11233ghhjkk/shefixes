@@ -591,7 +591,7 @@ function show(p){
   '</div><div class="actions"><a href="'+link+'" rel="noreferrer noopener" target="_blank" class="primary" aria-label="在小红书搜索'+esc(target)+'">'+icon('search')+'去小红书搜索 '+icon('out')+'</a>'+heart(p,true)+'</div></div>';
  const panel=p.panel?'<section class="source"><div class="sourceLabel"><h3>主页摘录</h3><button data-expand="'+p.id+'" class="textAction">'+icon('focus')+'放大查看</button></div><button class="sheet" data-expand="'+p.id+'" aria-label="放大'+esc(p.name)+'主页摘录"><img decoding="async" src="'+esc(p.panel)+'" alt="'+esc(p.name)+(p.excerpt?'的头像、简介和笔记封面':'的头像与服务清单封面')+'"></button></section>':'';
  const service='<section class="moreInfo"><h3>服务与动态</h3><p>'+esc(p.intro)+'</p></section>';
- const foot='<div class="foot"><button class="textAction" data-act="fix" data-id="'+p.id+'">本人更新 · 纠错或下架</button><br>'+esc(p.updated?'整理于 '+p.updated:'整理自 2026 年 12 月 26 日的小红书截图')+'。'+(ageLabel(p)?ageLabel(p)+'。':'')+'搜索会打开外部网站，请核对账号和接单情况。</div>';
+ const foot='<div class="foot"><button class="textAction scopeLink" data-act="scope" data-id="'+p.id+'">本人修改业务范围</button><button class="textAction" data-act="fix" data-id="'+p.id+'">信息纠错与下架</button><br>'+esc(p.updated?'整理于 '+p.updated:'整理自 2026 年 12 月 26 日的小红书截图')+'。'+(ageLabel(p)?ageLabel(p)+'。':'')+'搜索会打开外部网站，请核对账号和接单情况。</div>';
  modal.classList.toggle('hasPanel',!!p.panel);
  openModal('<div class="profileGrid">'+heads+find+panel+service+foot+'</div>');
 }
@@ -615,7 +615,7 @@ $('about').onclick=()=>{
  openModal('<h2 id="dialogTitle">关于她在修</h2><p class="intro">让有手艺的女性被看见，让需要她们的人找到她们。</p>'+
  '<h3>这张地图想做什么？</h3><p>有人在评论区问「广州有吗？」也有女师傅希望全国的同行能被找到。我们把散落在不同城市的女工团队和独立师傅整理到一起，方便你按城市和工种认识她们。</p>'+
  '<h3>地图上的数字怎么读？</h3><p>全国图上的数字是该省、自治区或直辖市收录的账号数。点数字展开城市，再点城市数字查看名录。一个账号服务同省多个城市时，各城市分别计数，省内只计一次。服务城市不明确的账号，可以通过「城市待定」筛选查看。数字标注服务区域，不代表具体住址或完整服务范围。</p>'+
- '<h3>使用前请留意</h3><p>初始资料来自小红书公开主页。头像和主页摘录保留整理时的样貌，请以原主页的最新信息为准。收录只为方便查找，不代表合作或推荐。没有核验身份、资质或当前接单状态。请自行确认上门人员、服务范围、收费和时间。本站不提供预约、派单、交易或担保。</p>'+
+ '<h3>网络较慢时</h3><p>浏览和申请修改无需登录。打不开地图时试试文字版，可收藏备用。<br><a class="liteOpen" href="./lite/">轻量名录</a> · <a class="liteOpen" href="https://shefixes.space/lite/">备用入口</a></p><h3>使用前请留意</h3><p>初始资料来自小红书公开主页。头像和主页摘录保留整理时的样貌，请以原主页的最新信息为准。收录只为方便查找，不代表合作或推荐。没有核验身份、资质或当前接单状态。请自行确认上门人员、服务范围、收费和时间。本站不提供预约、派单、交易或担保。</p>'+
  '<h3>投稿与隐私</h3><p>投稿文字经腾讯云境外节点传给原站，整理者核对后才会收录。识别截图在本机完成，原图不上传。收藏留在浏览器，城市期待用本机随机编号去重。需要修改或移除资料，请在名片底部提交申请。</p>'+
  '<p class="foot">省、市地图数据来自 <a href="https://geo.datav.aliyun.com/areas_v3/bound/100000_full.json" rel="noreferrer noopener" target="_blank">阿里云 DataV '+icon('out')+'</a>，仅供城市分布示意。</p>');
 };
@@ -636,6 +636,7 @@ document.addEventListener('click',e=>{
  if(b.id==='emptyReset'){if(favMode&&!saved.size)home();else reset()}
 });
 zoom(1,true);render();
+$('networkHelp')?.remove();
 
 (()=>{
 const view=$('work'),dlg=$('desk'),formOnly=false;
@@ -682,7 +683,8 @@ function start(){
   ['other','users','推荐女师傅','提供她的小红书昵称或主页链接'],
   ['self','tool','我是女师傅','介绍自己或所在团队'],
   ['wish','heart','期待我的城市点亮','为还没有师傅的城市留一颗心'],
-  ['fix','reset','信息纠错与下架','修改资料，也可以申请移除']
+  ['scope','pin','本人修改业务范围','已收录，调整工种或接单区域'],
+  ['fix','reset','信息纠错与下架','纠正其他信息或申请移除']
  ];
  display('start','点亮地图','你的一条线索，可能刚好帮到同城的另一个人。','<div class="doors">'+cards.map(([k,i,t,h])=>btn(k,'<span>'+icon(i)+'</span><div><strong>'+t+'</strong><small>'+h+'</small></div>','door')).join('')+'</div><p class="tip">公益收录，不收取费用。投稿交给整理者核对，请勿填写姓名、电话或住址。连接不上投稿服务时，可复制草稿。</p>','')
 }
@@ -692,12 +694,73 @@ function highlightTags(){
  view.querySelectorAll('.tag').forEach(el=>el.classList.toggle('chosen',sel.includes(el.dataset.skill)));
 }
 
+const scopeLabel='本人修改业务范围';
+function scopeForm(profileId=''){
+ const sorted=[...profiles].sort((a,b)=>a.name.localeCompare(b.name,'zh-CN'));
+ const choices=sorted.map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+esc(p.cities.join('、')||'城市待定')+'</option>').join('');
+ const chips=skillNames.map(n=>btn('tag',n,'tag','data-skill="'+esc(n)+'"')).join('');
+ display('scope',scopeLabel,'已收录的师傅可以在这里申请增减服务项目、调整接单区域。整理者核实后才会更新名片。',
+  '<form id="workForm"><input tabindex="-1" class="guard" name="website" autocomplete="off" aria-hidden="true">'+
+  '<label>已收录的小红书账号<select required name="profile"><option value="">选自己的名片</option>'+choices+'</select></label>'+
+  '<div id="scopeCurrent" class="scopeInfo" role="status">请选择要修改的名片。</div>'+
+  '<fieldset id="scopeFields" disabled><label>更新后提供的全部服务<input name="skills" maxlength="100" placeholder="例如 水电维修、家具安装" aria-describedby="scopeHint"></label>'+
+  '<div class="chips">'+chips+'</div><p class="scopeHint" id="scopeHint">可点选或手填，用顿号分隔，最多 10 项。取消不再提供的服务，保留仍在做的。</p>'+
+  input('新服务区域（选填）','area','','例如 广州天河、海珠，不填表示不变',50)+
+  '<label>其他变更（选填）<textarea name="changes" maxlength="120" placeholder="例如 暂停接单、只接工作日的安装。请勿填写电话、微信或住址。"></textarea></label>'+
+  input('小红书主页或分享链接（选填）','link','','方便整理者核实，不公开展示',500)+
+  '<label class="tick"><input type="checkbox" required name="confirm"><span class="tinytext">我是该账号本人或团队负责人。仅提交公开业务信息，同意'+"经腾讯云境外节点转交原站整理者审核"+'。</span></label>'+
+  '<div class="actions"><button type="submit" class="primary">提交修改申请</button></div></fieldset></form>','start');
+ const f=$('workForm'), fields=f.elements, sel=fields.profile;
+ let previous=[];
+ const draft=new Map();
+ let active='';
+ const cleanTags=s=>[...new Set(s.trim().split(/[，、,|｜\s/]+/).filter(Boolean))];
+ function fill(){
+  if(active)draft.set(active,{skills:fields.skills.value,area:fields.area.value,changes:fields.changes.value,link:fields.link.value});
+  active=sel.value;
+  const p=record.get(active);
+  $('scopeFields').disabled=!p;
+  $('alertLine').hidden=true;
+  f.querySelector('.copyDraft')?.remove();
+  fields.confirm.checked=false;
+  previous=p?cleanTags(p.tags.join('、')):[];
+  $('scopeCurrent').textContent=p?'当前名片 · '+(p.cities.join('、')||'城市待定')+'　'+(previous.join('、')||'工种待补充'):'请选择要修改的名片。';
+  const values=draft.get(active)||{skills:previous.join('、'),area:'',changes:'',link:''};
+  for(const [key,value] of Object.entries(values))fields[key].value=value;
+  highlightTags();
+ }
+ sel.value=record.has(profileId)?profileId:'';
+ sel.onchange=fill;fields.skills.oninput=highlightTags;fill();
+ f.onsubmit=async e=>{
+  e.preventDefault();
+  const p=record.get(sel.value), submit=f.querySelector('[type=submit]');
+  if(!p||submit.disabled)return;
+  f.querySelector('.copyDraft')?.remove();
+  const tags=cleanTags(fields.skills.value),skills=tags.join('、');
+  const area=fields.area.value.trim(), extra=fields.changes.value.trim();
+  if(tags.length>10||skills.length>100)return message('请保留最多 10 项服务，合计不超过 100 字。',true);
+  const same=previous.length===tags.length&&tags.every(t=>previous.includes(t));
+  if(same&&!area&&!extra)return message('请修改服务项目，或填写新的服务区域、其他变更。',true);
+  if(!tags.length&&previous.length&&!extra)return message('如需暂停全部服务，请在「其他变更」里说明。',true);
+  const detail=[same?'服务项目不变':tags.length?'替换为所列服务项目':'申请暂停全部服务',area?'新服务区域：'+area:'',extra].filter(Boolean).join('；');
+  if(detail.length>210||privateInfo(skills+' '+detail))return message('请精简变更内容，不要填写联系方式或私人信息。',true);
+  const item={kind:'fix',name:p.name,request:scopeLabel,skills,detail,link:fields.link.value.trim(),website:fields.website.value};
+  submit.disabled=true;sel.disabled=true;$('scopeFields').disabled=true;
+  try{
+   await request({...item,action:'recommend'});
+   if(f.isConnected)display('sent','修改申请已收到','整理者会核对「'+esc(p.name)+'」的业务变更。核实前，原名片保持不变。',action('close','回到地图'),'');
+  }catch(err){
+   if(f.isConnected){message(err.message||'暂时无法确认送达，请保留填写内容。',true);if(err.offline&&typeof offerDraft==='function')offerDraft(f,item)}
+  }finally{submit.disabled=false;sel.disabled=false;if(f.isConnected)$('scopeFields').disabled=false}
+ };
+}
+
 function form(d={},mode='submit'){
  const review=mode!=='submit',fix=d.kind==='fix';
  editing={...d,mode};
  const source=review||fix?'':'<label class="picker">'+icon('plus')+'从小红书主页截图识别<input type="file" id="readPhoto" accept="image/png,image/jpeg,image/webp"><span>在本机识别，原图不上传</span></label>';
  const common=input(fix?'需要修改的主页昵称':'小红书主页昵称','name',d.name,'填写完整昵称');
- const fields=fix?selects('申请类型','request',['信息纠错','我是本人，更新资料','账号失效','申请下架'],d.request):
+ const fields=fix?selects('申请类型','request',['信息纠错',scopeLabel,'我是本人，更新资料','账号失效','申请下架'],d.request):
  '<div class="fields">'+input('服务城市','city',d.city,'例如 深圳')+selects('账号类型','type',kinds,d.type)+'</div>'+input('服务工种','skills',d.skills,'多选或用顿号分隔',100)+
  '<div class="chips">'+skillNames.map(n=>btn('tag',n,'tag','data-skill="'+n+'"')).join('')+'</div>'+input('预约账号（选填）','consult',d.consult,'只填主号明确指定的预约昵称');
  const link=mode==='update'?'':input('小红书主页或分享链接（选填）','link',d.link,'粘贴小红书分享链接',500);
@@ -706,6 +769,7 @@ function form(d={},mode='submit'){
  '<label>'+(fix?'情况说明':'服务介绍（选填）')+'<textarea name="detail" maxlength="210" placeholder="请勿填写手机号、微信及住址">'+esc(d.detail||'')+'</textarea></label>'+
  (review?input('接单提醒（选填）','note',d.note,'例如 仅接受预约'):'')+
  '<label class="tick"><input type="checkbox" required name="confirm"><span class="tinytext">'+(review?'我已核对资料和公开范围':'我只提交公开信息，同意经腾讯云境外节点转交原站整理者审核。')+'</span></label><div class="actions"><button type="submit" class="primary">'+(review?'确认并更新名录':fix?'提交申请':'提交给整理者')+'</button></div></form>',review?'manage':'start');
+ if(fix)$('workForm').elements.request.onchange=e=>{if(e.target.value===scopeLabel)scopeForm(profiles.find(p=>p.name===$('workForm').elements.name.value.trim())?.id)};
  if(!fix){highlightTags();$('workForm').elements.skills.oninput=highlightTags}
  if($('readPhoto'))$('readPhoto').onchange=readPhoto;
  $('workForm').onsubmit=async e=>{
@@ -797,9 +861,11 @@ document.addEventListener('click',async e=>{
   else if(act==='visit'){const n=cityOf(view.querySelector('[name=city]').value.trim());jumpBack();reset(false);$('city').value=n;render();seeList()}
   else if(act==='vote')await vote();
   else if(act==='self'||act==='other')form({kind:act});
+  else if(act==='scope'){if(modal.open)modal.close();scopeForm(id)}
   else if(act==='fix'){if(modal.open)modal.close();form({kind:'fix',name:record.get(id)?.name||''})}
   else if(act==='tag'){
-   const s=$('workForm').elements.skills,tags=splitTags(s.value);
+   const s=$('workForm').elements.skills,tags=[...new Set(s.value.split(/[，、,|｜\s/]+/).filter(Boolean))];
+   if(panel==='scope'&&!tags.includes(skill)&&(tags.length>=10||[...tags,skill].join('、').length>100)){message('请先移除一项服务，最多选 10 项。',true);return}
    s.value=(tags.includes(skill)?tags.filter(t=>t!==skill):[...tags,skill]).join('、');highlightTags();
   }
  }catch(err){if(!dlg.open)display('failed','操作未完成','请稍后再试。','','');message(err.message,true)}
@@ -808,6 +874,7 @@ $('deskClose').onclick=jumpBack;
 dlg.onclose=()=>{panel='';view.replaceChildren()};
 
 paint();
+if(/^#scope-[a-z0-9-]+$/.test(location.hash))scopeForm(location.hash.slice(7));
 })();
 
-})().catch(err=>{const el=document.getElementById('list');if(el){el.innerHTML='<p class="end">名录暂未加载成功，请稍后刷新。</p><a href="./">重新打开</a>'}console.error(err.message)})
+})().catch(err=>{const el=document.getElementById('list');if(el){el.innerHTML='<p class="end">暂时无法加载地图，试试文字版。<br><a class="liteOpen" href="./lite/">轻量名录</a> · <a class="liteOpen" href="https://shefixes.space/lite/">备用入口</a> · <a href="./">重新打开</a></p>'}console.error(err.message)})

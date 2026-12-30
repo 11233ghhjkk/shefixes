@@ -52,8 +52,29 @@ const read=async()=>{
  const wishes=Object.fromEntries(Object.entries(b.wishes).filter(([city,n])=>/^[\u3400-\u9fff·]{2,18}$/.test(city)&&Number.isSafeInteger(n)&&n>0))
  return {profiles,wishes}
 }
+// Public, text-only rendering for slow connections. No images, trackers or JavaScript.
+function liteDirectory(profiles,pages){
+ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const groups=new Map();
+ for(const p of profiles){
+  if(p.hidden)continue;
+  const names=p.status||!p.cities.length?['城市待定']:[...new Set(p.cities)];
+  for(const name of names){if(!groups.has(name))groups.set(name,[]);groups.get(name).push(p)}
+ }
+ const ordered=Array.from(groups).sort(([a],[b])=>a==='城市待定'?1:b==='城市待定'?-1:a.localeCompare(b,'zh-CN'));
+ const nav=ordered.map(([city,items],i)=>'<a href="#c'+i+'">'+esc(city)+' <small>'+items.length+'</small></a>').join('');
+ const rows=ordered.map(([city,items],i)=>'<section id="c'+i+'"><h2>'+esc(city)+'<a href="#top">选城市</a></h2>'+items.map(p=>
+  '<article><strong>'+esc(p.name)+'</strong><p>'+esc(p.tags.join(' · ')||'服务项目请查看主页')+'</p>'+
+  (p.consult?'<p>预约请核对小红书昵称「'+esc(p.consult)+'」</p>':'')+
+  '<a href="../#scope-'+encodeURIComponent(p.id)+'">本人修改业务范围</a></article>').join('')+'</section>').join('');
+ const alt=pages?'https://shefixes.space/lite/':'https://www.shefixes.space/lite/';
+ return '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="robots" content="noindex,follow"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';style-src \'unsafe-inline\';base-uri \'none\';form-action \'none\'"><title>她在修 · 轻量名录</title>'+
+ '<style>*{box-sizing:border-box}body{max-width:45rem;margin:auto;padding:1.2rem;background:#fbf9ff;color:#352549;font:1rem/1.6 system-ui,sans-serif}a{color:#6337af;text-underline-offset:.2em}h1{font-size:1.7rem;margin:1.5rem 0 .4rem}h2{display:flex;align-items:center;justify-content:space-between;font-size:1.25rem;margin:1.6rem 0 .45rem}h2 a,article a,small{font-size:.91rem;font-weight:400}nav{display:flex;gap:.45rem;flex-wrap:wrap;margin:1rem 0}nav a{border:1px solid #dfd1f6;border-radius:1.4rem;background:white;text-decoration:none;padding:.46rem .8rem}section{scroll-margin:1rem}article{padding:.9rem 1rem;margin:.5rem 0;border-radius:1rem;background:white;border:1px solid #eae3f5;overflow-wrap:anywhere}p{margin:.28rem 0;color:#564867}footer{margin:2rem 0}</style></head>'+
+ '<body id="top"><a href="../">打开完整地图</a>　<a href="'+alt+'">换个入口</a><h1>她在修 · 轻量名录</h1><p>无需登录。选城市，复制昵称到小红书搜索，核对主页和服务范围。也可以用浏览器的「在页面中查找」搜工种。</p><nav aria-label="按城市查找">'+nav+'</nav><main>'+rows+'</main><footer>公益信息导航，查询和收录免费。收录不代表资质认证。多地服务账号会在不同城市出现。<p><a href="#top">回到城市列表</a></p></footer></body></html>';
+}
+
 const {profiles,wishes}=await read()
-const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'region-cities-13'})).digest('hex')
+const key=createHash('sha256').update(JSON.stringify({profiles,wishes,template:'scope-lite-14'})).digest('hex')
 let skip=false
 if(process.env.GITHUB_EVENT_NAME==='schedule'){
  try{
@@ -100,6 +121,8 @@ const html=(await readText('index.html'))
  .replace('<script src="./map.js?v=pages1" defer></script>',()=>'<script>'+script+'</script>')
 assert(html.includes(hash)&&html.includes('const init='+safeData)&&html.includes('<style>')&&!html.includes('?v=pages1'))
 await fs.writeFile(path.join(dist,'index.html'),html)
+await fs.mkdir(path.join(dist,'lite'))
+await fs.writeFile(path.join(dist,'lite','index.html'),liteDirectory(profiles,true))
 await fs.writeFile(path.join(dist,'sync.json'),JSON.stringify({hash:key,time:Date.now()}))
 await fs.writeFile(path.join(dist,'sitemap.xml'),'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>'+preferred+'</loc></url></urlset>\n')
 assert(html.includes('rel="canonical" href="'+preferred+'"')&&html.includes(coverage))

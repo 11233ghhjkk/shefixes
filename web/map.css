@@ -488,3 +488,17 @@ body:has(#desk[open]){overflow:hidden}
  #atlas .legend{font-size:10px;left:51%}
 }
 @media(max-width:350px){#atlas .legend em{display:none}}
+
+.foot .scopeLink{display:inline-block;font-size:1rem;font-weight:650;margin:.3rem .6rem .3rem 0;padding:.6rem .8rem;border-radius:.9rem;background:#f3ecff;color:#583391}
+#work #scopeFields{margin:0;padding:0;border:0;min-width:0}
+#work .scopeInfo,#work .scopeHint{line-height:1.55;font-size:.925rem;overflow-wrap:anywhere}
+#work .scopeInfo{color:#51377b;background:#f5f0ff;padding:.8rem 1rem;margin:.75rem 0;border-radius:.85rem}
+#work .scopeHint{margin:.5rem 0 1rem;color:#61576f}
+#work #scopeFields[disabled]{opacity:.64}
+#work #scopeFields .tag{min-height:36px}
+#work #scopeFields .tick{align-items:flex-start}
+#work #scopeFields .tinytext{font-size:.875rem;line-height:1.5;color:#594c69}
+#work #scopeFields input,#work #scopeFields textarea,#work #scopeFields select{font-size:1rem}
+#work .doors .door:last-child:nth-child(odd){grid-column:1/-1}
+#work .door[data-act=scope]{border-color:#bca2ed;background:#faf7ff}
+.liteOpen{color:#623598;text-underline-offset:.2em;line-height:1.9;font-size:.9375rem}
